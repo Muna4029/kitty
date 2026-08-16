@@ -393,7 +393,16 @@ class PTY:
             self.process_input_from_child(0)
 
     def send_da1_response(self, data: str) -> None:
-        self.write_to_child('\x1b[' + data, flush=True)
+        # Only write the response bytes here, do not read/parse the child's
+        # output, since we are called from on_da1(), which fires from within
+        # an in-progress parse_bytes() call. Reentrantly parsing more input
+        # here would corrupt the state of the escape-sequence parser that the
+        # outer, still-running parse_bytes() call is in the middle of using.
+        self.write_to_child('\x1b[' + data, flush=False)
+        rd, wd, _ = select.select([], [self.master_fd], [], 0)
+        if wd:
+            n = os.write(self.master_fd, self.write_buf)
+            self.write_buf = self.write_buf[n:]
 
     def send_cmd_to_child(self, cmd, flush=False):
         self.callbacks.last_cmd_exit_status = sys.maxsize
