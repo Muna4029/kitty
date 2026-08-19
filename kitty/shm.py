@@ -1,3 +1,4 @@
+from typing import Literal
 #!/usr/bin/env python
 # License: GPLv3 Copyright: 2022, Kovid Goyal <kovid at kovidgoyal.net>
 
@@ -105,7 +106,7 @@ class SharedMemory:
     def tell(self) -> int:
         return self.mmap.tell()
 
-    def seek(self, pos: int, whence: int = os.SEEK_SET) -> None:
+    def seek(self, pos: int, whence: Literal[0, 1, 2, 3, 4] = os.SEEK_SET) -> None:
         self.mmap.seek(pos, whence)
 
     def flush(self) -> None:

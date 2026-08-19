@@ -272,7 +272,7 @@ read_STAT_font_table(const uint8_t *table, size_t table_len, PyObject *name_look
                 const double value = next32, linked_value = next32;
                 app("sd sd", "value", value, "linked_value", linked_value);
             } break;
-            case 4: if ((uint8_t*)(p) + 6 * axis_index <= table_limit) {
+            case 4: if (axis_index < PyTuple_GET_SIZE(design_axes) && (size_t)axis_index * 12 <= (size_t)(table_limit - (uint8_t*)p)) {
                 RAII_PyObject(values, PyTuple_New(axis_index));
                 if (!values) return false;
                 for (uint16_t n = 0; n < axis_index; n++, p += 3) {
