@@ -308,11 +308,16 @@ read_fvar_font_table(const uint8_t *table, size_t table_len, PyObject *name_look
     p += 2;
     const uint16_t offset_to_start_of_axis_array = next; next;
     const uint16_t num_of_axis_records = next, size_of_axis_record = next, num_of_name_records = next, size_of_name_record = next;
-    const uint16_t size_of_coordinates = num_of_axis_records * sizeof(int32_t);
+    const uint32_t size_of_coordinates = (uint32_t)num_of_axis_records * sizeof(int32_t);
     if (size_of_name_record < size_of_coordinates + 4) {
         PyErr_Format(PyExc_ValueError, "size of name record: %u too small", size_of_name_record); return NULL;
     }
     const bool has_postscript_name = size_of_name_record >= 3 * sizeof(uint16_t) + size_of_coordinates;
+    // Comprehensive bounds check: ensure axis array fits within table
+    if (offset_to_start_of_axis_array > table_len || 
+        (uint32_t)num_of_axis_records * size_of_axis_record > table_len - offset_to_start_of_axis_array) {
+        goto ok;
+    }
     uint16_t i = 0;
     if (size_of_axis_record < 20) { PyErr_Format(PyExc_ValueError, "size of axis record: %u too small", size_of_axis_record); return NULL; }
     if (_PyTuple_Resize(&axes, num_of_axis_records) == -1) return NULL;
@@ -336,7 +341,7 @@ read_fvar_font_table(const uint8_t *table, size_t table_len, PyObject *name_look
     i = 0;
     if (_PyTuple_Resize(&named_styles, num_of_name_records) == -1) return NULL;
     for (
-        const uint8_t *pos = table + offset_to_start_of_axis_array + num_of_axis_records * size_of_axis_record;
+        const uint8_t *pos = table + offset_to_start_of_axis_array + (uint32_t)num_of_axis_records * size_of_axis_record;
         pos + size_of_name_record <= table + table_len && i < num_of_name_records;
         i++, pos += size_of_name_record
     ) {
@@ -346,7 +351,7 @@ read_fvar_font_table(const uint8_t *table, size_t table_len, PyObject *name_look
         RAII_PyObject(axis_values, PyDict_New());
         if (!axis_values) return NULL;
         for (uint16_t i = 0; i < num_of_axis_records; i++) {
-            const uint8_t *t = table + offset_to_start_of_axis_array + i * size_of_axis_record;
+            const uint8_t *t = table + offset_to_start_of_axis_array + (uint32_t)i * size_of_axis_record;
             memcpy(tag_buf, t, 4);
             RAII_PyObject(pval, PyFloat_FromDouble(next32));
             if (!pval || PyDict_SetItemString(axis_values, tag_buf, pval) != 0) return NULL;

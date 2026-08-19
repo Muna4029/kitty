@@ -5,7 +5,7 @@ from collections.abc import Callable, Iterator, Sequence
 from enum import Enum
 from functools import lru_cache
 from gettext import gettext as _
-from typing import NamedTuple, TypeVar
+from typing import NamedTuple, TypeVar, cast
 
 from .types import run_once
 
@@ -93,7 +93,7 @@ class NotNode(SearchTreeNode):
         self.rhs = rhs
 
     def __call__(self, candidates: set[T], get_matches: GetMatches[T]) -> set[T]:
-        return candidates.difference(self.rhs(candidates, get_matches))
+        return candidates.difference(cast(set[object], self.rhs(candidates, get_matches)))
 
     def iter_token_nodes(self) -> Iterator['TokenNode']:
         yield from self.rhs.iter_token_nodes()
