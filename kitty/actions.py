@@ -2,7 +2,7 @@
 # License: GPLv3 Copyright: 2021, Kovid Goyal <kovid at kovidgoyal.net>
 
 import inspect
-from typing import NamedTuple, cast
+from typing import NamedTuple
 
 from .boss import Boss
 from .tabs import Tab

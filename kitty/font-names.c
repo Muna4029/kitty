@@ -208,7 +208,8 @@ bool
 read_STAT_font_table(const uint8_t *table, size_t table_len, PyObject *name_lookup_table, PyObject *output) {
     uint16_t elided_fallback_name_id = 0;
     RAII_PyObject(design_axes, PyTuple_New(0));
-    RAII_PyObject(multi_axis_styles, PyTuple_New(0));
+    RAII_PyObject(multi_axis_styles, PyList_New(0));
+    RAII_PyObject(multi_axis_styles_tuple, NULL);
     if (!design_axes || !multi_axis_styles) return false;
     if (table_len < 20) goto ok;
     const uint16_t *p = (uint16_t*)table;
@@ -239,8 +240,6 @@ read_STAT_font_table(const uint8_t *table, size_t table_len, PyObject *name_look
     if (_PyTuple_Resize(&design_axes, count) == -1) return false;
     count = 0;
     const uint8_t *start_of_axis_values_offsets_array = table + offset_to_start_of_axis_value_entries;
-    Py_ssize_t i = 0;
-    if (_PyTuple_Resize(&multi_axis_styles, count_of_axis_value_entries) == -1) return false;
     for (
         const uint8_t *pos = start_of_axis_values_offsets_array;
         pos + 2 <= table_limit && count < count_of_axis_value_entries;
@@ -272,7 +271,7 @@ read_STAT_font_table(const uint8_t *table, size_t table_len, PyObject *name_look
                 const double value = next32, linked_value = next32;
                 app("sd sd", "value", value, "linked_value", linked_value);
             } break;
-            case 4: if ((uint8_t*)(p) + 6 * axis_index <= table_limit) {
+            case 4: if (axis_index <= (size_t)(table_limit - (uint8_t*)p) / 6) {
                 RAII_PyObject(values, PyTuple_New(axis_index));
                 if (!values) return false;
                 for (uint16_t n = 0; n < axis_index; n++, p += 3) {
@@ -282,17 +281,18 @@ read_STAT_font_table(const uint8_t *table, size_t table_len, PyObject *name_look
                     if (!e) return false;
                     PyTuple_SET_ITEM(values, n, e);
                 }
-                PyObject *e = Py_BuildValue("{sH sN sO}", "flags", flags,
-                        "name", get_best_name(name_lookup_table, value_name_id), "values", values);
+                RAII_PyObject(e, Py_BuildValue("{sH sN sO}", "flags", flags,
+                        "name", get_best_name(name_lookup_table, value_name_id), "values", values));
                 if (!e) return false;
-                PyTuple_SET_ITEM(multi_axis_styles, i++, e);
+                if (PyList_Append(multi_axis_styles, e) != 0) return false;
             } break;
         }
     }
-    if (_PyTuple_Resize(&multi_axis_styles, i) == -1) return false;
 ok:
+    multi_axis_styles_tuple = PyList_AsTuple(multi_axis_styles);
+    if (!multi_axis_styles_tuple) return false;
     if (PyDict_SetItemString(output, "design_axes", design_axes) != 0) return false;
-    if (PyDict_SetItemString(output, "multi_axis_styles", multi_axis_styles) != 0) return false;
+    if (PyDict_SetItemString(output, "multi_axis_styles", multi_axis_styles_tuple) != 0) return false;
     if (PyDict_SetItemString(output, "elided_fallback_name", elided_fallback_name_id ? get_best_name(name_lookup_table, elided_fallback_name_id) : PyUnicode_FromString("")) != 0) return false;
     return true;
 }

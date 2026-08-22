@@ -106,7 +106,7 @@ class SharedMemory:
     def tell(self) -> int:
         return self.mmap.tell()
 
-    def seek(self, pos: int, whence: Literal[0, 1, 2] = os.SEEK_SET) -> None:
+    def seek(self, pos: int, whence: Literal[0, 1, 2, 3, 4] = os.SEEK_SET) -> None:
         self.mmap.seek(pos, whence)
 
     def flush(self) -> None:

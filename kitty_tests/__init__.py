@@ -138,12 +138,11 @@ class Callbacks:
         self.bell_count += 1
 
     def on_da1(self) -> None:
-        da1_response = da1(get_options())
-        self.da1.append(da1_response)
-        if self.pty and getattr(self.pty, 'needs_da1', False):
-            # Fish shell waits for DA1 response before showing prompt
-            # Buffer the response with flush=False, will be flushed after select confirms writability
-            self.pty.write_buf += ('\x1b[' + da1_response + 'c').encode('utf-8')
+        response = da1(get_options())
+        self.da1.append(response)
+        if self.pty:
+            # Don't flush immediately to avoid a reentrant parse_bytes() call.
+            self.pty.write_to_child('\x1b[' + response, flush=False)
 
     def on_activity_since_last_focus(self) -> None:
         pass
@@ -284,10 +283,10 @@ class BaseTest(TestCase):
 
     def create_pty(
             self, argv=None, cols=80, lines=100, scrollback=100, cell_width=10, cell_height=20,
-            options=None, cwd=None, env=None, stdin_fd=None, stdout_fd=None, needs_da1=False
+            options=None, cwd=None, env=None, stdin_fd=None, stdout_fd=None
     ):
         self.set_options(options)
-        return PTY(argv, lines, cols, scrollback, cell_width, cell_height, cwd, env, stdin_fd=stdin_fd, stdout_fd=stdout_fd, needs_da1=needs_da1)
+        return PTY(argv, lines, cols, scrollback, cell_width, cell_height, cwd, env, stdin_fd=stdin_fd, stdout_fd=stdout_fd)
 
     def assertEqualAttributes(self, c1, c2):
         x1, y1, c1.x, c1.y = c1.x, c1.y, 0, 0
@@ -320,10 +319,9 @@ class PTY:
 
     def __init__(
         self, argv=None, rows=25, columns=80, scrollback=100, cell_width=10, cell_height=20,
-        cwd=None, env=None, stdin_fd=None, stdout_fd=None, needs_da1=False
+        cwd=None, env=None, stdin_fd=None, stdout_fd=None
     ):
         self.is_child = False
-        self.needs_da1 = needs_da1
         if isinstance(argv, str):
             argv = shlex.split(argv)
         self.write_buf = b''
