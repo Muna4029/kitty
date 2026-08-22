@@ -1,4 +1,3 @@
-from typing import Literal
 #!/usr/bin/env python
 # License: GPLv3 Copyright: 2022, Kovid Goyal <kovid at kovidgoyal.net>
 
@@ -12,6 +11,7 @@ import os
 import secrets
 import stat
 import struct
+from typing import Literal
 
 from kitty.fast_data_types import SHM_NAME_MAX, shm_open, shm_unlink
 
